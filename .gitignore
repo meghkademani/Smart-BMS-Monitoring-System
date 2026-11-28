@@ -46,3 +46,4 @@ ml/data/*.csv
 
 # Keep example env
 !.env.example
+backend/data/nasa/

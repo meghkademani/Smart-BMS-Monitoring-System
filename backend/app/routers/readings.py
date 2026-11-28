@@ -8,6 +8,9 @@ from app.schemas import ReadingCreate, ReadingResponse, LatestReadingResponse, S
 from app.config import settings
 from app.state_engine import state_engine
 from app.ws import manager
+from app.predictor import predictor
+from app.hardware import hardware
+from app.routers.control import execute_protection_action
 import logging
 
 logger = logging.getLogger(__name__)
@@ -73,7 +76,7 @@ async def create_reading(
             type=AlertTypeEnum.STATE_CHANGE,
             severity=SeverityEnum.CRITICAL if server_state == StateEnum.CRITICAL else SeverityEnum.WARNING,
             sensor="system",
-            message=f"System state changed from {last_state} to {server_state}"
+            message=f"System state changed from {last_state.value if last_state else 'None'} to {server_state.value}"
         )
         db.add(alert)
         db.commit()
@@ -98,7 +101,7 @@ async def create_reading(
             type=AlertTypeEnum.STATE_MISMATCH,
             severity=SeverityEnum.WARNING,
             sensor="system",
-            message=f"Device reported {reading.state}, server computed {server_state}. Threshold drift possible."
+            message=f"Device reported {reading.state.value if hasattr(reading.state, 'value') else reading.state}, server computed {server_state.value}. Threshold drift possible."
         )
         db.add(alert)
         db.commit()
@@ -169,7 +172,56 @@ async def create_reading(
             db.commit()
             state_engine.record_alert_time(reading.device_id, AlertTypeEnum.THRESHOLD_CRITICAL, "gas", now)
     
-    # Broadcast reading via WebSocket
+    # Run ML prediction on the window
+    forecast = predictor.predict(reading.device_id, {
+        "ts": now,
+        "temp_c": reading.temp_c if reading.temp_sensor_ok else 25.0,
+        "gas_raw": reading.gas_raw,
+        "uptime_ms": reading.uptime_ms,
+        "voltage": 3.8,
+        "current": -1.5,
+        "soc": 60.0
+    })
+
+    # Predictive Early Warning Alert (if risk exceeds threshold)
+    if forecast.risk_probability and forecast.risk_probability >= settings.alert_probability_threshold:
+        if state_engine.should_create_alert(reading.device_id, AlertTypeEnum.PREDICTED_CRITICAL, "ml_forecast", now):
+            pred_alert = Alert(
+                device_id=reading.device_id,
+                ts_utc=now,
+                type=AlertTypeEnum.PREDICTED_CRITICAL,
+                severity=SeverityEnum.CRITICAL if forecast.risk_probability >= 0.85 else SeverityEnum.WARNING,
+                sensor="ml_forecast",
+                value=forecast.risk_probability,
+                threshold=settings.alert_probability_threshold,
+                message=f"ML Early Warning: High probability ({int(forecast.risk_probability * 100)}%) of reaching CRITICAL within {settings.prediction_horizon_seconds}s."
+            )
+            db.add(pred_alert)
+            db.commit()
+            state_engine.record_alert_time(reading.device_id, AlertTypeEnum.PREDICTED_CRITICAL, "ml_forecast", now)
+
+            # Broadcast alert via WebSocket
+            await manager.broadcast("alert", {
+                "id": pred_alert.id,
+                "ts_utc": pred_alert.ts_utc.isoformat(),
+                "device_id": pred_alert.device_id,
+                "type": pred_alert.type,
+                "severity": pred_alert.severity,
+                "sensor": pred_alert.sensor,
+                "message": pred_alert.message,
+                "acknowledged": pred_alert.acknowledged
+            })
+
+    # Auto-protection: if state is CRITICAL or risk_probability >= 0.9, automatically open relay
+    if settings.auto_protection_enabled:
+        if server_state == StateEnum.CRITICAL or (forecast.risk_probability and forecast.risk_probability >= 0.9):
+            if not hardware.relay_open:
+                try:
+                    execute_protection_action("open_relay", source="auto", db=db)
+                except Exception as e:
+                    logger.error(f"Auto-protection action failed: {e}")
+
+    # Broadcast reading and forecast via WebSocket
     await manager.broadcast("reading", {
         "id": db_reading.id,
         "device_id": db_reading.device_id,
@@ -178,8 +230,9 @@ async def create_reading(
         "gas_raw": db_reading.gas_raw,
         "temp_sensor_ok": db_reading.temp_sensor_ok,
         "state": server_state,
-        "relay_open": db_reading.relay_open,
-        "buzzer_on": db_reading.buzzer_on
+        "relay_open": hardware.relay_open or db_reading.relay_open,
+        "buzzer_on": hardware.buzzer_sounding or db_reading.buzzer_on,
+        "forecast": forecast.model_dump()
     })
     
     return db_reading
@@ -208,10 +261,12 @@ def get_latest_reading(db: Session = Depends(get_db)):
     
     if latest:
         device_online = not state_engine.check_offline(latest.device_id, datetime.utcnow())
+        forecast_resp = predictor.get_latest_prediction(latest.device_id)
+        forecast_dict = forecast_resp.model_dump() if forecast_resp else None
         return LatestReadingResponse(
             reading=latest,
             state=latest.server_state,
-            forecast=None,  # Will be added in ML phase
+            forecast=forecast_dict,
             device_online=device_online
         )
     

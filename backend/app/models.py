@@ -40,3 +40,16 @@ class Setting(Base):
     
     key = Column(String(100), primary_key=True)
     value = Column(String(500))
+
+
+class ControlLog(Base):
+    __tablename__ = "control_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ts_utc = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    action = Column(String(50), nullable=False, index=True)
+    source = Column(String(20), nullable=False)  # "manual" or "auto"
+    result = Column(String(200), nullable=False)
+    temp_c = Column(Float, nullable=True)
+    gas_raw = Column(Integer, nullable=True)
+    state = Column(String(20), nullable=True)

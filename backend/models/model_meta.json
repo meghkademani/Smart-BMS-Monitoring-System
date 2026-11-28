@@ -1,0 +1,54 @@
+{
+  "model_name": "RandomForest-Horizon60s",
+  "trained_on": "B0005_prepared.csv",
+  "training_date": "2026-11-28T05:38:01.122101+00:00",
+  "horizon_seconds": 60.0,
+  "features": [
+    "temp_c",
+    "gas_raw",
+    "voltage",
+    "current",
+    "soc",
+    "temp_rate",
+    "gas_rate"
+  ],
+  "accuracy": 0.9994,
+  "roc_auc": 1.0,
+  "feature_importances": {
+    "temp_c": 0.4831,
+    "gas_raw": 0.4047,
+    "voltage": 0.0136,
+    "current": 0.0009,
+    "soc": 0.0108,
+    "temp_rate": 0.0854,
+    "gas_rate": 0.0015
+  },
+  "metrics": {
+    "0": {
+      "precision": 0.9999002394253791,
+      "recall": 0.9995013960909453,
+      "f1-score": 0.9997007779772591,
+      "support": 10028.0
+    },
+    "1": {
+      "precision": 0.8484848484848485,
+      "recall": 0.9655172413793104,
+      "f1-score": 0.9032258064516129,
+      "support": 29.0
+    },
+    "accuracy": 0.999403400616486,
+    "macro avg": {
+      "precision": 0.9241925439551137,
+      "recall": 0.9825093187351279,
+      "f1-score": 0.9514632922144359,
+      "support": 10057.0
+    },
+    "weighted avg": {
+      "precision": 0.9994636235024124,
+      "recall": 0.999403400616486,
+      "f1-score": 0.999422586252665,
+      "support": 10057.0
+    }
+  },
+  "real_data_rows": 50285
+}

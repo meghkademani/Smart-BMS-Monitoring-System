@@ -2,7 +2,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import engine, Base
-from app.routers import readings, alerts, health, settings as settings_router, predictions, sim
+from app.routers import readings, alerts, health, settings as settings_router, predictions, sim, control
 from app.ws import manager
 import logging
 
@@ -36,14 +36,28 @@ app.include_router(health.router)
 app.include_router(settings_router.router)
 app.include_router(predictions.router)
 app.include_router(sim.router)
+app.include_router(control.router)
 
 
 @app.on_event("startup")
 async def startup_event():
-    """Create database tables on startup."""
+    """Create database tables on startup and launch background simulator."""
     logger.info("Creating database tables...")
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables created successfully")
+
+    # Start background simulator
+    from app.simulator import start_embedded_simulator
+    start_embedded_simulator()
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Stop background simulator on shutdown."""
+    logger.info("Stopping embedded simulator...")
+    from app.simulator import stop_embedded_simulator
+    stop_embedded_simulator()
+    logger.info("Embedded simulator stopped.")
 
 
 @app.get("/")

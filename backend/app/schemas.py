@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 from enum import Enum
@@ -38,8 +38,9 @@ class ReadingCreate(BaseModel):
     state: StateEnum
     relay_open: bool = False
     buzzer_on: bool = False
-    
-    @validator('temp_c')
+
+    @field_validator('temp_c')
+    @classmethod
     def validate_temp(cls, v):
         if not -40 <= v <= 125:
             raise ValueError('Temperature must be between -40 and 125 °C')
@@ -60,14 +61,16 @@ class SettingsUpdate(BaseModel):
     offline_timeout_seconds: Optional[int] = None
     prediction_horizon_seconds: Optional[int] = None
     alert_probability_threshold: Optional[float] = None
-    
-    @validator('temp_warning_c', 'temp_critical_c')
-    def validate_temp_thresholds(cls, v, values):
+
+    @field_validator('temp_warning_c', 'temp_critical_c')
+    @classmethod
+    def validate_temp_thresholds(cls, v):
         if v is not None and (v < -40 or v > 125):
             raise ValueError('Temperature thresholds must be between -40 and 125 °C')
         return v
-    
-    @validator('gas_warning', 'gas_critical')
+
+    @field_validator('gas_warning', 'gas_critical')
+    @classmethod
     def validate_gas_thresholds(cls, v):
         if v is not None and (v < 0 or v > 4095):
             raise ValueError('Gas thresholds must be between 0 and 4095')
@@ -76,6 +79,8 @@ class SettingsUpdate(BaseModel):
 
 # Output schemas
 class ReadingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     device_id: str
     ts_utc: datetime
@@ -87,12 +92,11 @@ class ReadingResponse(BaseModel):
     server_state: StateEnum
     relay_open: bool
     buzzer_on: bool
-    
-    class Config:
-        from_attributes = True
 
 
 class AlertResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     ts_utc: datetime
     device_id: str
@@ -104,9 +108,6 @@ class AlertResponse(BaseModel):
     message: str
     acknowledged: bool
     acknowledged_at: Optional[datetime]
-    
-    class Config:
-        from_attributes = True
 
 
 class SettingsResponse(BaseModel):
@@ -122,6 +123,8 @@ class SettingsResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     status: str
     database_ok: bool
     model_loaded: bool
@@ -139,20 +142,71 @@ class LatestReadingResponse(BaseModel):
 
 class ForecastResponse(BaseModel):
     status: str  # "ok", "warming_up", "model_not_loaded"
-    temp_forecast: Optional[List[float]]  # [+10s, +30s, +60s]
-    gas_forecast: Optional[List[float]]
-    risk_probability: Optional[float]
-    time_to_critical_s: Optional[float]
-    confidence: Optional[str]
+    temp_forecast: Optional[List[float]] = None  # [+10s, +30s, +60s]
+    gas_forecast: Optional[List[float]] = None
+    risk_probability: Optional[float] = None
+    predicted_state: Optional[str] = None
+    time_to_critical_s: Optional[float] = None
+    confidence: Optional[str] = None
+    top_factors: Optional[List[str]] = None
 
 
 class ModelInfoResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     model_name: str
     trained_on: str
     training_date: Optional[str]
     metrics: Optional[dict]
     real_data_rows: int = 0
     synthetic_data_rows: int = 0
+
+
+# Protection & Hardware Control schemas
+class ControlActionRequest(BaseModel):
+    percent: Optional[int] = Field(50, ge=0, le=100)
+
+
+class ControlLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ts_utc: datetime
+    action: str
+    source: str
+    result: str
+    temp_c: Optional[float] = None
+    gas_raw: Optional[int] = None
+    state: Optional[str] = None
+
+
+class HardwareStatusResponse(BaseModel):
+    relay_open: bool
+    charging_cut: bool
+    load_reduction_pct: int
+    cooling_enabled: bool
+    buzzer_sounding: bool
+    emergency_stopped: bool
+    mode: str = "simulated"
+
+
+# AI Safety Agent Advice schemas
+class RecommendedAction(BaseModel):
+    id: str
+    action: str
+    label: str
+    reason: str
+    dangerous: bool = False
+
+
+class AgentAdviceResponse(BaseModel):
+    situation: str
+    likely_cause: str
+    severity: str
+    recommended_actions: List[RecommendedAction]
+    confidence: str
+    risk_probability: Optional[float] = None
+    time_to_critical_s: Optional[float] = None
 
 
 # WebSocket message types
