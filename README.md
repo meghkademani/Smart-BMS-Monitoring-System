@@ -1,98 +1,104 @@
 # Smart BMS Monitoring System
 
-### A Smart Approach to Battery Monitoring for Electric Vehicles
+## About the Project
 
-## 1. About the Project
+The Smart BMS Monitoring System is a battery monitoring platform designed with Electric Vehicle (EV) applications in mind. The project focuses on monitoring important battery parameters and identifying abnormal operating conditions that could affect battery performance and safety.
 
-The Smart BMS Monitoring System is a project focused on developing a battery monitoring platform with applications in electric vehicles.
+It combines embedded systems, sensor-based monitoring, and software technologies to provide a better understanding of battery health and operating conditions.
 
-As electric vehicles continue to grow in popularity, battery safety, performance and reliability have become increasingly important. A Battery Management System (BMS) plays a key role in monitoring battery conditions and ensuring that batteries operate within their required limits.
+## Project Objectives
 
-This project aims to explore battery monitoring concepts through software development, system integration and the fundamentals of battery management.
+- Monitor important battery parameters.
+- Identify abnormal battery operating conditions.
+- Improve battery safety through early fault detection.
+- Provide a structured approach to battery monitoring.
+- Explore the integration of embedded systems and software for EV applications.
 
-## 2. Project Objectives
+## Live Demo
 
-- Understand the working principles of a Battery Management System.
-- Develop a platform for displaying battery-related information.
-- Explore battery monitoring and management concepts.
-- Understand the importance of battery safety and performance.
-- Study the role of BMS technology in electric vehicles.
+Experience the working simulation of the EV Battery Fire Early-Warning System through Wokwi.
 
-## 3. System Architecture
+**[▶ Run Live Simulation on Wokwi](https://wokwi.com/projects/481137746697257985)**
 
-The system follows a frontend-backend architecture, where both components work together to support the application.
+The simulation demonstrates:
 
-The frontend provides the user interface, while the backend handles application logic and data processing.
-
-### System Workflow
-
-```text
-      Battery Data / Input
-               |
-               v
-       Backend Processing
-               |
-               v
-         Data Handling
-               |
-               v
-       Frontend Interface
-               |
-               v
-       Monitoring Dashboard
-```
-
-## 4. Project Structure
-
-The project is organised into two primary components:
-
-**Frontend**
-- Provides the user interface.
-- Displays available battery monitoring information.
-- Supports interaction with the monitoring platform.
-
-**Backend**
-- Handles server-side operations.
-- Manages application logic.
-- Supports data processing and communication with the frontend.
-
-## 5. Technologies Used
-
-The project follows a frontend and backend development approach.
-
-Specific frameworks, programming languages and hardware components depend on the implemented modules.
-
-## 6. Applications
-
-- Electric Vehicle Battery Monitoring
-- Lithium-ion Battery Systems
-- Battery Energy Storage Systems
-- Electric Mobility Applications
-- Smart Energy Management
-
-## 7. Future Scope
-
-The system can be further enhanced by introducing:
-
-- Real-time battery voltage and current monitoring.
 - Battery temperature monitoring.
-- State of Charge (SoC) estimation.
-- State of Health (SoH) estimation.
-- Battery fault detection and alert mechanisms.
-- IoT-based remote monitoring.
-- Improved battery data visualisation.
+- Gas and smoke detection.
+- Voltage and current monitoring.
+- SAFE, WARNING, and CRITICAL condition detection.
+- LED and buzzer-based alerts.
+- Simulated relay-based battery cut-off.
 
-## 8. Learning Outcomes
+**[View Project Source Code on GitHub](https://github.com/meghkademani/Smart-BMS-Monitoring-System)**
 
-This project provides an opportunity to gain practical understanding of:
+## System Architecture
 
-- Battery Management Systems.
-- Electric Vehicle technologies.
-- Frontend and backend development.
-- System architecture and integration.
-- Battery monitoring concepts.
-- Hardware and software integration.
+The overall system follows a structured monitoring architecture:
 
----
+**1. Battery Data / Input Layer**
+- Collects battery-related parameters.
+- Monitors voltage, current, temperature, and gas levels.
 
-*Exploring smarter battery monitoring solutions for safer and more reliable electric mobility.*
+**2. Backend Processing**
+- Processes incoming sensor readings.
+- Evaluates parameter values against predefined thresholds.
+- Identifies abnormal operating conditions.
+
+**3. Data Handling**
+- Organizes and manages the collected information.
+- Supports monitoring and further analysis.
+
+**4. Frontend Interface**
+- Provides an interface for accessing monitoring information.
+- Displays relevant battery parameters and system status.
+
+**5. Monitoring Dashboard**
+- Presents battery monitoring information.
+- Helps users understand the system's operating condition.
+
+## Project Structure
+
+The project is organized into two main sections:
+
+- **Frontend:** Handles the user interface and presentation of monitoring information.
+- **Backend:** Manages processing and handling of battery-related data.
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| ESP32 | Main embedded controller |
+| DS18B20 | Temperature monitoring |
+| MQ-2 | Gas and smoke detection |
+| Potentiometers | Simulated voltage and current inputs |
+| SSD1306 OLED | Displays battery parameters |
+| LEDs | Visual status indication |
+| Buzzer | Audio warning |
+| Relay | Simulated battery cut-off control |
+| Arduino C++ | Embedded programming |
+| Wokwi | Circuit simulation and testing |
+| HTML, CSS, JavaScript | Frontend development |
+| Backend technologies | Data processing and handling |
+
+## Applications
+
+- Electric Vehicle battery monitoring.
+- Battery safety and protection systems.
+- Early identification of abnormal battery conditions.
+- Embedded battery management applications.
+- EV battery research and development.
+
+## Future Scope
+
+- Integration of real-time battery voltage and current sensors.
+- Improved State of Charge (SoC) and State of Health (SoH) estimation.
+- IoT-based remote battery monitoring.
+- Advanced fault detection and alert mechanisms.
+- Integration with practical EV battery systems.
+- Battery performance analysis and visualization.
+
+## Learning Outcomes
+
+Through this project, I explored the integration of embedded systems, sensor-based monitoring, software development, and battery safety concepts.
+
+It also helped me understand how hardware and software can work together to develop practical
