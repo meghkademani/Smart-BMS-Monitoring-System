@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useBMSData } from './hooks/useBMSData'
 import { StatusCard } from './components/StatusCard'
-import { SensorChart } from './components/SensorChart'
+import { CombinedSensorChart } from './components/CombinedSensorChart'
 import { AlertTable } from './components/AlertTable'
 import { SimControls } from './components/SimControls'
 import { AgentAdviceCard } from './components/AgentAdviceCard'
 import { ProtectionControls } from './components/ProtectionControls'
 import { InstrumentDial } from './components/InstrumentDial'
 import { HeroBattery } from './components/HeroBattery'
+import { adcToPpm, GAS_PPM_WARN, GAS_PPM_CRIT } from './utils/gasCalibration'
 
 // ── Pure-display: local clock (re-renders via 1-s polling, no extra state) ──
 function LocalTime() {
@@ -138,8 +139,8 @@ export default function App() {
               icon="🌡️"
             />
             <StatusCard
-              label="Gas (ADC)"
-              value={reading?.gas_raw != null ? String(reading.gas_raw) : '—'}
+              label="CH4 (ppm)"
+              value={reading?.gas_raw != null ? String(Math.round(adcToPpm(reading.gas_raw))) : '—'}
               state={state}
               icon="💨"
             />
@@ -194,11 +195,11 @@ export default function App() {
                 state={state}
               />
               <InstrumentDial
-                value={reading?.gas_raw ?? null}
-                min={0} max={4095}
-                warnAt={3500} critAt={3900}
-                label="Gas Concentration"
-                unit="ADC"
+                value={reading?.gas_raw != null ? Math.round(adcToPpm(reading.gas_raw)) : null}
+                min={0} max={45000}
+                warnAt={GAS_PPM_WARN} critAt={GAS_PPM_CRIT}
+                label="CH4 Concentration"
+                unit="ppm"
                 state={state}
                 size={220}
               />
@@ -221,25 +222,8 @@ export default function App() {
               />
             </div>
 
-            {/* Sensor Charts */}
-            <div className="below-row">
-              <SensorChart
-                data={history}
-                dataKey="temp_c"
-                label="Temperature (°C)"
-                color="#f59e0b"
-                warnLine={60}
-                critLine={80}
-              />
-              <SensorChart
-                data={history}
-                dataKey="gas_raw"
-                label="Gas ADC"
-                color="#38bdf8"
-                warnLine={3500}
-                critLine={3900}
-              />
-            </div>
+            {/* Combined Paper-Style Sensor Chart */}
+            <CombinedSensorChart data={history} />
 
             {/* Alerts + Sim Controls */}
             <div className="bottom-row">

@@ -11,13 +11,18 @@ interface Props {
   color: string
   warnLine?: number
   critLine?: number
+  transformValue?: (v: number) => number
+  yDomain?: [number, number]
 }
 
-export function SensorChart({ data, dataKey, label, color, warnLine, critLine }: Props) {
-  const chartData = data.slice(-120).map(r => ({
-    t: new Date(r.ts_utc).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    v: r[dataKey] as number,
-  }))
+export function SensorChart({ data, dataKey, label, color, warnLine, critLine, transformValue, yDomain }: Props) {
+  const chartData = data.slice(-120).map(r => {
+    const raw = r[dataKey] as number
+    return {
+      t: new Date(r.ts_utc).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      v: raw != null && transformValue ? Math.round(transformValue(raw)) : raw,
+    }
+  })
 
   // Ensure evenly spaced X-axis time ticks without irregular skips
   const tickInterval = chartData.length > 10 ? Math.floor(chartData.length / 5) : 1
@@ -41,6 +46,7 @@ export function SensorChart({ data, dataKey, label, color, warnLine, critLine }:
             tickLine={false}
           />
           <YAxis
+            domain={yDomain}
             tick={{ fontSize: 9, fill: 'rgba(255,255,255,0.3)', fontFamily: 'Barlow, sans-serif' }}
             axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
             tickLine={false}

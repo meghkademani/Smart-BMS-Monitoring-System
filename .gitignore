@@ -47,3 +47,4 @@ ml/data/*.csv
 # Keep example env
 !.env.example
 backend/data/nasa/
+backend/data/nasa/battery_dataset.zip
